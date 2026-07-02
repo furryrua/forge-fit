@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>锻我 — 每日健身伴侣</title>
+<style>
+:root {
+  --bg: #0f0f1a;
+  --card: #1a1a2e;
+  --card2: #222240;
+  --accent: #ff6b35;
+  --accent2: #ff8c5a;
+  --green: #4ade80;
+  --blue: #60a5fa;
+  --text: #f0f0f0;
+  --text2: #a0a0b8;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 4px 20px rgba(0,0,0,.3);
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:-apple-system,'PingFang SC','Helvetica Neue',sans-serif; background:var(--bg); color:var(--text); min-height:100dvh; overflow-x:hidden; }
+input,button,select,textarea { font-family:inherit; font-size:inherit; }
+button { cursor:pointer; border:none; background:none; color:inherit; }
+
+/* ===== ONBOARDING ===== */
+#onboarding {
+  position:fixed; inset:0; z-index:999; background:var(--bg);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:32px 24px; transition:opacity .5s,transform .5s;
+}
+#onboarding.hidden { opacity:0; transform:scale(1.05); pointer-events:none; }
+#onboarding h1 { font-size:48px; margin-bottom:4px; }
+#onboarding h2 { font-size:22px; font-weight:700; margin-bottom:8px; }
+#onboarding p { color:var(--text2); margin-bottom:32px; font-size:15px; }
+#onboarding .field { width:100%; max-width:320px; margin-bottom:16px; }
+#onboarding .field label { display:block; font-size:13px; color:var(--text2); margin-bottom:4px; }
+#onboarding .field input {
+  width:100%; padding:12px 16px; border-radius:var(--radius-sm); border:1.5px solid #333;
+  background:var(--card); color:var(--text); font-size:16px; outline:none; transition:border .2s;
+}
+#onboarding .field input:focus { border-color:var(--accent); }
+#onboarding .btn-start {
+  width:100%; max-width:320px; padding:14px; border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--accent),#ff8c5a); color:#fff;
+  font-size:17px; font-weight:600; margin-top:8px; transition:transform .15s;
+}
+#onboarding .btn-start:active { transform:scale(.97); }
+
+/* ===== MAIN APP ===== */
+#app { display:none; flex-direction:column; height:100dvh; }
+
+/* Header */
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 16px; padding-top:max(12px,env(safe-area-inset-top));
+  background:var(--bg); border-bottom:1px solid rgba(255,255,255,.04);
+  flex-shrink:0;
+}
+header .logo { font-size:18px; font-weight:700; display:flex; align-items:center; gap:6px; }
+header .logo span { background:var(--accent); font-size:12px; padding:2px 8px; border-radius:20px; font-weight:600; }
+header .streak-badge {
+  display:flex; align-items:center; gap:4px; background:var(--card); padding:4px 12px;
+  border-radius:20px; font-size:13px; font-weight:600;
+}
+
+/* Main content area */
+main {
+  flex:1; overflow-y:auto; padding:16px 16px 80px; -webkit-overflow-scrolling:touch;
+}
+main::-webkit-scrollbar { display:none; }
+.tab-page { display:none; animation:fadeIn .3s ease; }
+.tab-page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* Bottom Nav */
+#bottom-nav {
+  position:fixed; bottom:0; left:0; right:0;
+  padding:8px 0; padding-bottom:max(8px,env(safe-area-inset-bottom));
+  background:rgba(15,15,26,.92); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  border-top:1px solid rgba(255,255,255,.06); display:flex; z-index:100; flex-shrink:0;
+}
+#bottom-nav button {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:6px 0; font-size:11px; color:var(--text2); transition:color .2s;
+}
+#bottom-nav button .nav-icon { font-size:20px; line-height:1.2; }
+#bottom-nav button.active { color:var(--accent); }
+
+/* ===== COMMON COMPONENTS ===== */
+.card {
+  background:var(--card); border-radius:var(--radius); padding:20px; margin-bottom:14px;
+  box-shadow:var(--shadow);
+}
+.card-title { font-size:15px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.stat-row { display:flex; gap:10px; }
+.stat-box {
+  flex:1; background:var(--card2); border-radius:var(--radius-sm); padding:14px; text-align:center;
+}
+.stat-box .num { font-size:24px; font-weight:700; }
+.stat-box .label { font-size:12px; color:var(--text2); margin-top:2px; }
+
+/* Check-in chips */
+.chip-group { display:flex; gap:10px; }
+.chip {
+  flex:1; display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:16px 8px; border-radius:var(--radius-sm); background:var(--card2);
+  font-size:13px; cursor:pointer; transition:all .2s; border:1.5px solid transparent;
+}
+.chip .chip-icon { font-size:24px; }
+.chip .chip-status { font-size:11px; color:var(--text2); }
+.chip.done { border-color:var(--green); background:rgba(74,222,128,.08); }
+.chip.done .chip-status { color:var(--green); }
+.chip:active { transform:scale(.95); }
+
+/* Quote */
+.quote-card { text-align:center; padding:24px; }
+.quote-card .quote-text { font-size:16px; line-height:1.6; font-weight:500; }
+.quote-card .quote-source { font-size:12px; color:var(--text2); margin-top:8px; }
+
+/* ===== HOME TAB ===== */
+.greeting { font-size:22px; font-weight:700; margin-bottom:4px; }
+.greeting-sub { font-size:14px; color:var(--text2); margin-bottom:16px; }
+.mission-card { background:linear-gradient(135deg,var(--accent),#e85d2c); border-radius:var(--radius); padding:20px; margin-bottom:14px; color:#fff; }
+.mission-card .mission-label { font-size:12px; opacity:.8; margin-bottom:4px; }
+.mission-card .mission-title { font-size:20px; font-weight:700; }
+.mission-card .mission-detail { font-size:14px; opacity:.9; margin-top:4px; }
+
+/* ===== WORKOUT TAB ===== */
+.workout-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.workout-header h2 { font-size:20px; }
+.workout-header .badge { background:var(--accent); padding:2px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+.exercise-card { background:var(--card); border-radius:var(--radius); padding:16px; margin-bottom:10px; box-shadow:var(--shadow); }
+.exercise-card .ex-name { font-size:15px; font-weight:600; margin-bottom:2px; }
+.exercise-card .ex-target { font-size:12px; color:var(--text2); }
+.exercise-card .ex-last { font-size:12px; color:var(--accent2); margin:4px 0 10px; }
+.set-row {
+  display:flex; gap:8px; align-items:center; margin-bottom:6px;
+}
+.set-row input {
+  width:70px; padding:8px 10px; border-radius:8px; border:1px solid #333;
+  background:var(--card2); color:var(--text); text-align:center; font-size:15px; font-weight:600; outline:none;
+}
+.set-row input:focus { border-color:var(--accent); }
+.set-row .set-label { font-size:13px; color:var(--text2); width:36px; flex-shrink:0; }
+.set-row .set-unit { font-size:12px; color:var(--text2); }
+.set-row .btn-del { color:#ef4444; font-size:18px; padding:4px 8px; }
+.btn-add-set {
+  width:100%; padding:10px; border-radius:8px; border:1.5px dashed #444; margin-top:6px;
+  font-size:13px; color:var(--text2); transition:all .2s;
+}
+.btn-add-set:active { border-color:var(--accent); color:var(--accent); }
+.btn-complete {
+  width:100%; padding:16px; border-radius:var(--radius-sm); margin-top:16px; font-size:17px; font-weight:600;
+  background:linear-gradient(135deg,var(--accent),#ff8c5a); color:#fff; transition:transform .15s;
+}
+.btn-complete:active { transform:scale(.97); }
+.btn-complete:disabled { opacity:.4; cursor:not-allowed; transform:none !important; }
+
+/* ===== DIET TAB ===== */
+.diet-target { font-size:13px; color:var(--text2); margin-bottom:12px; }
+.progress-bar {
+  height:8px; background:var(--card2); border-radius:4px; overflow:hidden; margin:8px 0;
+}
+.progress-bar .fill { height:100%; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .4s ease; }
+.diet-input-row { display:flex; align-items:center; gap:12px; margin:12px 0; }
+.diet-input-row input[type=range] { flex:1; accent-color:var(--accent); height:6px; }
+.diet-input-row .diet-val { font-size:18px; font-weight:700; min-width:48px; text-align:right; }
+.diet-quick-add { display:flex; gap:8px; flex-wrap:wrap; }
+.diet-quick-add button {
+  padding:8px 16px; border-radius:20px; background:var(--card2); font-size:13px;
+  border:1px solid #333; transition:all .15s;
+}
+.diet-quick-add button:active { border-color:var(--accent); background:rgba(255,107,53,.1); }
+
+/* ===== PROGRESS TAB ===== */
+.progress-stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.progress-stat-item { background:var(--card); border-radius:var(--radius-sm); padding:14px; text-align:center; }
+.progress-stat-item .pnum { font-size:22px; font-weight:700; }
+.progress-stat-item .plabel { font-size:11px; color:var(--text2); margin-top:2px; }
+canvas { width:100%; height:180px; border-radius:var(--radius-sm); background:var(--card); }
+.strength-item {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:12px 0; border-bottom:1px solid rgba(255,255,255,.04);
+}
+.strength-item:last-child { border-bottom:none; }
+.strength-item .sname { font-size:14px; }
+.strength-item .spr {
+  font-size:13px; color:var(--green); font-weight:600;
+  display:flex; align-items:center; gap:4px;
+}
+
+/* ===== CONFETTI ===== */
+#confetti-container { position:fixed; inset:0; pointer-events:none; z-index:200; overflow:hidden; }
+.confetti-piece {
+  position:absolute; width:10px; height:10px; border-radius:2px;
+  animation:confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0% { transform:translateY(-20px) rotate(0deg); opacity:1; }
+  100% { transform:translateY(100vh) rotate(720deg); opacity:0; }
+}
+
+/* ===== CELEBRATION OVERLAY ===== */
+.celebration {
+  position:fixed; inset:0; z-index:150; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; background:rgba(0,0,0,.6);
+  backdrop-filter:blur(4px); animation:fadeIn .3s; padding:32px;
+}
+.celebration .emoji-big { font-size:64px; margin-bottom:12px; }
+.celebration h3 { font-size:24px; font-weight:700; margin-bottom:8px; text-align:center; }
+.celebration p { color:var(--text2); text-align:center; line-height:1.5; margin-bottom:24px; }
+.celebration .btn-celebrate {
+  padding:14px 48px; border-radius:var(--radius-sm); font-size:16px; font-weight:600;
+  background:var(--accent); color:#fff;
+}
+.celebration .btn-celebrate:active { transform:scale(.97); }
+
+/* ===== RESPONSIVE ===== */
+@media(min-width:500px) {
+  main { max-width:480px; margin:0 auto; }
+  #bottom-nav { max-width:480px; left:50%; transform:translateX(-50%); }
+}
+
+/* Small screens */
+@media(max-width:360px) {
+  .stat-box .num { font-size:20px; }
+  .chip { padding:12px 6px; }
+  .set-row input { width:60px; padding:6px 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== ONBOARDING ===== -->
+<div id="onboarding">
+  <h1>🏋️</h1>
+  <h2>欢迎来到锻我</h2>
+  <p>每天一小步，变成更好的自己</p>
+  <div class="field">
+    <label>怎么称呼你？</label>
+    <input id="onb-name" placeholder="你的名字" maxlength="10">
+  </div>
+  <div class="field">
+    <label>当前体重 (kg)</label>
+    <input id="onb-weight" type="number" placeholder="63" value="63" step="0.1">
+  </div>
+  <div class="field">
+    <label>目标体重 (kg)</label>
+    <input id="onb-goal" type="number" placeholder="72" value="72" step="0.1">
+  </div>
+  <button class="btn-start" onclick="finishOnboarding()">开始锻造 💪</button>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+  <header>
+    <div class="logo">🔨 锻我 <span>v1</span></div>
+    <div class="streak-badge" id="streakBadge">🔥 0 天</div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="tab-home" class="tab-page active">
+      <div class="greeting" id="greetingText">下午好 👋</div>
+      <div class="greeting-sub" id="greetingSub">今天也要加油</div>
+
+      <div class="mission-card" id="missionCard">
+        <div class="mission-label">📋 今日任务</div>
+        <div class="mission-title" id="missionTitle">💪 训练日</div>
+        <div class="mission-detail" id="missionDetail">训练 A — 全身燃爆</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✅ 快速打卡</div>
+        <div class="chip-group">
+          <div class="chip" id="chipSleep" onclick="toggleCheckin('sleep')">
+            <span class="chip-icon">😴</span>
+            <span>睡眠</span>
+            <span class="chip-status" id="chipSleepStatus">未打卡</span>
+          </div>
+          <div class="chip" id="chipDiet" onclick="toggleCheckin('diet')">
+            <span class="chip-icon">🥗</span>
+            <span>饮食</span>
+            <span class="chip-status" id="chipDietStatus">未打卡</span>
+          </div>
+          <div class="chip" id="chipTrain" onclick="toggleCheckin('train')">
+            <span class="chip-icon">💪</span>
+            <span>训练</span>
+            <span class="chip-status" id="chipTrainStatus">未打卡</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card quote-card">
+        <div class="quote-text" id="dailyQuote">"慢慢来，比较快。"</div>
+        <div class="quote-source" id="dailyQuoteSource">— 健身老话</div>
+      </div>
+    </section>
+
+    <!-- WORKOUT -->
+    <section id="tab-workout" class="tab-page">
+      <div class="workout-header">
+        <h2 id="workoutTitle">🏋️ 训练 A</h2>
+        <span class="badge" id="workoutBadge">全身</span>
+      </div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px;" id="workoutDateInfo">今天</p>
+      <div id="exerciseList"></div>
+      <button class="btn-complete" id="btnComplete" onclick="completeWorkout()">✅ 完成训练！</button>
+    </section>
+
+    <!-- DIET -->
+    <section id="tab-diet" class="tab-page">
+      <div class="card">
+        <div class="card-title">🔥 热量</div>
+        <div class="diet-target">目标：<span id="calTarget">2700</span> kcal</div>
+        <div class="progress-bar"><div class="fill" id="calFill" style="width:0%"></div></div>
+        <div class="diet-input-row">
+          <span style="font-size:13px;color:var(--text2);">0</span>
+          <input type="range" id="calSlider" min="0" max="3500" step="50" value="0" oninput="updateDiet()">
+          <span style="font-size:13px;color:var(--text2);">3500</span>
+          <span class="diet-val" id="calDisplay">0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🥩 蛋白质</div>
+        <div class="diet-target">目标：<span id="proteinTarget">110</span>g</div>
+        <div class="progress-bar"><div class="fill" id="proteinFill" style="width:0%"></div></div>
+        <div class="diet-input-row">
+          <input type="range" id="proteinSlider" min="0" max="200" step="5" value="0" oninput="updateDiet()">
+          <span class="diet-val" id="proteinDisplay">0g</span>
+        </div>
+        <div class="diet-quick-add">
+          <button onclick="quickAddProtein(20)">+20g</button>
+          <button onclick="quickAddProtein(30)">+30g</button>
+          <button onclick="quickAddProtein(40)">+40g</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💧 饮水</div>
+        <div class="diet-target" id="waterDisplay">0 / 8 杯</div>
+        <div class="progress-bar"><div class="fill" id="waterFill" style="width:0%"></div></div>
+        <div class="diet-quick-add" style="margin-top:8px;">
+          <button onclick="addWater()">🚰 +1 杯</button>
+          <button onclick="addWater(-1)">−1 杯</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🍽️ 饮食小贴士</div>
+        <p style="font-size:14px;color:var(--text2);line-height:1.7;" id="dietTip">
+          增肌期每公斤体重需摄入 30-35 kcal。你目前 63kg，建议每天 2200-2700 kcal。
+        </p>
+      </div>
+    </section>
+
+    <!-- PROGRESS -->
+    <section id="tab-progress" class="tab-page">
+      <div class="progress-stat-grid">
+        <div class="progress-stat-item"><div class="pnum" id="statStreak">0</div><div class="plabel">🔥 当前连续</div></div>
+        <div class="progress-stat-item"><div class="pnum" id="statTotal">0</div><div class="plabel">🏋️ 总训练次数</div></div>
+        <div class="progress-stat-item"><div class="pnum" id="statWeight">63</div><div class="plabel">⚖️ 当前体重</div></div>
+        <div class="progress-stat-item"><div class="pnum" id="statBestStreak">0</div><div class="plabel">👑 最长连续</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📈 体重趋势</div>
+        <canvas id="weightChart"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🏆 力量记录</div>
+        <div id="strengthList"></div>
+        <p style="font-size:13px;color:var(--text2);text-align:center;margin-top:8px;" id="strengthEmpty">完成训练后这里会出现力量记录</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📅 本月打卡</div>
+        <div id="calendarGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav id="bottom-nav">
+    <button class="active" onclick="switchTab('home',this)" data-tab="home">
+      <span class="nav-icon">🏠</span> 首页
+    </button>
+    <button onclick="switchTab('workout',this)" data-tab="workout">
+      <span class="nav-icon">🏋️</span> 训练
+    </button>
+    <button onclick="switchTab('diet',this)" data-tab="diet">
+      <span class="nav-icon">🥗</span> 饮食
+    </button>
+    <button onclick="switchTab('progress',this)" data-tab="progress">
+      <span class="nav-icon">📈</span> 进度
+    </button>
+  </nav>
+</div>
+
+<!-- Celebration overlay -->
+<div id="celebration" class="celebration" style="display:none;" onclick="this.style.display='none'">
+  <div class="emoji-big">🎉</div>
+  <h3 id="celebTitle">太棒了！</h3>
+  <p id="celebText">你完成了今天的训练</p>
+</div>
+
+<!-- Confetti -->
+<div id="confetti-container"></div>
+
+<script>
+// ============================================================
+// DATA MODEL
+// ============================================================
+const DEFAULTS = {
+  profile: { name: '', height: 177, weight: 63, goalWeight: 72 },
+  streak: { current: 0, longest: 0, lastDate: '' },
+  logs: {},
+  sessions: [],
+  totalWorkouts: 0,
+  firstVisit: true,
+  // Track max weight per exercise for PR detection
+  prs: {},
+};
+
+const QUOTES = [
+  { text: '"慢慢来，比较快。"', source: '健身老话' },
+  { text: '"昨天的你做不到今天的动作，这就是进步。"', source: '' },
+  { text: '"不要跟别人比，跟昨天的自己比。"', source: '' },
+  { text: '"训练最难的 part 是穿上鞋走出门。"', source: '' },
+  { text: '"肌肉是在休息时长的，不是在 gym 里。"', source: '' },
+  { text: '"你已经比那些还没开始的人强了。"', source: '' },
+  { text: '"每一次力竭，都是一次重生。"', source: '' },
+  { text: '"Rome wasn\'t built in a day, but they laid bricks every day."', source: '' },
+  { text: '"健身是唯一付出就一定会有回报的事。"', source: '' },
+  { text: '"不是看到效果才坚持，是坚持才看到效果。"', source: '' },
+  { text: '"你的身体是唯一跟随你一辈子的东西，值得投资。"', source: '' },
+  { text: '"不要让今天的懒惰成为明天的遗憾。"', source: '' },
+  { text: '"强壮的不仅是身体，更是意志。"', source: '' },
+  { text: '"吃干净的食物，练狠一点，睡够，重复。"', source: '最简单有效的公式' },
+  { text: '"当你不想练的时候，恰恰是最需要练的时候。"', source: '' },
+  { text: '"体型的变化是按月计算的，不是按天。"', source: '' },
+  { text: '"你欠身体的每一滴汗，都会变成你身上的光。"', source: '' },
+  { text: '"健身先健脑，耐心是最大的智慧。"', source: '' },
+  { text: '"重量不重，重的是坚持。"', source: '' },
+  { text: '"距离上一次训练已经过去 ___ 天，你的肌肉在等你。"', source: '' },
+  { text: '"Suffer now, shine later."', source: '' },
+  { text: '"不要降低目标，提高行动力。"', source: '' },
+  { text: '"你只活一次，为什么不活成最好的版本？"', source: '' },
+  { text: '"健身不是为了比别人强，是为了比过去的自己强。"', source: '' },
+  { text: '"今天不想练，所以才去练。"', source: '' },
+  { text: '"每一组多做一下，你就在变成 new you。"', source: '' },
+  { text: '"三个月后的你会感谢现在开始的那个你。"', source: '' },
+  { text: '"自律不是约束，是自由。"', source: '' },
+  { text: '"练得开心，吃得满足，睡得踏实——这就是好身材的秘诀。"', source: '' },
+  { text: '"力量不是来自身体，而是来自内心。"', source: '' },
+];
+
+const MEAL_TIPS = [
+  '🥚 早餐加 2-3 个鸡蛋，轻松 +18g 蛋白质',
+  '🍚 每顿饭多加半碗饭，一天多 300 大卡',
+  '🥜 两餐之间吃一把坚果（约 30g），健康脂肪 + 蛋白质',
+  '🍌 练前吃一根香蕉，练后喝蛋白粉 + 一勺花生酱',
+  '🥛 睡前喝一杯牛奶或酸奶，帮助夜间肌肉修复',
+  '🍠 把一部分白米饭换成红薯，营养更丰富',
+  '🐟 每周吃 2-3 次鱼，优质蛋白质 + Omega-3',
+  '🥩 鸡肉牛肉换着吃，不要只吃鸡胸肉',
+  '🥑 牛油果半个 + 全麦面包 = 完美的增肌加餐',
+  '🫘 豆制品也是优质蛋白来源，换换口味',
+];
+
+const WORKOUTS = {
+  A: { name: '训练 A', focus: '全身 · 推拉平衡', exercises: [
+    { name: '深蹲 / 腿举', target: '3×8-12' },
+    { name: '高位下拉', target: '3×10-12', lastWeight: 45, lastReps: '12-12-9' },
+    { name: '哑铃卧推', target: '3×10-12' },
+    { name: '坐姿划船', target: '3×10-12' },
+    { name: '哑铃推举', target: '3×10-12' },
+    { name: '平板支撑', target: '3×30s' },
+  ]},
+  B: { name: '训练 B', focus: '全身 · 后链核心', exercises: [
+    { name: '罗马尼亚硬拉', target: '3×10-12' },
+    { name: '坐姿夹胸', target: '3×10-12', lastWeight: 41, lastReps: '12-12-6' },
+    { name: '引体向上 / 高位下拉', target: '3×8-12' },
+    { name: '侧平举', target: '3×12-15' },
+    { name: '二头弯举', target: '3×12-15' },
+    { name: '悬垂举腿', target: '3×10-15' },
+  ]},
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('duanwo_state');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Merge with defaults
+      for (const key in DEFAULTS) {
+        if (!(key in parsed)) parsed[key] = DEFAULTS[key];
+      }
+      if (!parsed.profile) parsed.profile = { ...DEFAULTS.profile };
+      if (!parsed.logs) parsed.logs = {};
+      if (!parsed.streak) parsed.streak = { ...DEFAULTS.streak };
+      return parsed;
+    }
+  } catch(e) { console.warn('State load failed', e); }
+  return { ...DEFAULTS, logs: {}, sessions: [], prs: {}, totalWorkouts: 0, firstVisit: true,
+    profile: { ...DEFAULTS.profile }, streak: { ...DEFAULTS.streak } };
+}
+
+function saveState() {
+  try { localStorage.setItem('duanwo_state', JSON.stringify(state)); } catch(e) { console.warn('Save failed', e); }
+}
+
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getLog() {
+  const d = today();
+  if (!state.logs[d]) state.logs[d] = { sleep:0, protein:0, calories:0, water:0, weight:0, trained:false };
+  return state.logs[d];
+}
+
+// ============================================================
+// ONBOARDING
+// ============================================================
+function finishOnboarding() {
+  const name = document.getElementById('onb-name').value.trim() || '锻我者';
+  const weight = parseFloat(document.getElementById('onb-weight').value) || 63;
+  const goal = parseFloat(document.getElementById('onb-goal').value) || 72;
+  state.profile = { name, height: 177, weight, goalWeight: goal };
+  state.firstVisit = false;
+  state.logs[today()] = { ...getLog(), weight };
+  saveState();
+  document.getElementById('onboarding').classList.add('hidden');
+  document.getElementById('app').style.display = 'flex';
+  refreshAll();
+}
+
+// ============================================================
+// STREAK
+// ============================================================
+function updateStreak() {
+  const todayStr = today();
+  const log = getLog();
+  if (log.trained || log.protein >= 80 || log.sleep >= 6) {
+    if (state.streak.lastDate !== todayStr) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate()-1);
+      const yStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+      if (state.streak.lastDate === yStr || state.streak.lastDate === '') {
+        state.streak.current++;
+      } else if (state.streak.lastDate < yStr) {
+        state.streak.current = 1;
+      }
+      state.streak.lastDate = todayStr;
+      if (state.streak.current > state.streak.longest) state.streak.longest = state.streak.current;
+      saveState();
+    }
+  }
+  document.getElementById('streakBadge').innerHTML = `🔥 ${state.streak.current} 天`;
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-page').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.querySelectorAll('#bottom-nav button').forEach(el => el.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  else document.querySelector(`#bottom-nav button[data-tab="${tab}"]`).classList.add('active');
+
+  if (tab === 'workout') renderWorkout();
+  if (tab === 'progress') renderProgress();
+}
+
+// ============================================================
+// HOME
+// ============================================================
+function renderHome() {
+  const h = new Date().getHours();
+  let greet = '晚上好';
+  if (h < 6) greet = '夜深了';
+  else if (h < 9) greet = '早上好 🌅';
+  else if (h < 12) greet = '上午好 ☀️';
+  else if (h < 14) greet = '中午好 🌤️';
+  else if (h < 18) greet = '下午好 ☀️';
+
+  const name = state.profile.name || '锻我者';
+  document.getElementById('greetingText').textContent = `${greet}，${name} 👋`;
+
+  const log = getLog();
+  const trained = log.trained;
+  const daysSince = state.streak.current;
+
+  // Mission card
+  const sessionCount = state.sessions.length;
+  if (trained) {
+    document.getElementById('missionTitle').textContent = '✅ 已完成今日训练！';
+    document.getElementById('missionDetail').textContent = '好好恢复，明天继续 💪';
+  } else {
+    const isTrainingDay = isTodayTrainingDay();
+    if (isTrainingDay) {
+      const workoutKey = getTodayWorkoutKey();
+      const w = WORKOUTS[workoutKey];
+      document.getElementById('missionTitle').textContent = '💪 训练日';
+      document.getElementById('missionDetail').textContent = `${w.name} — ${w.focus}`;
+    } else {
+      document.getElementById('missionTitle').textContent = '🌿 恢复日';
+      document.getElementById('missionDetail').textContent = '吃好、睡好，让肌肉好好生长';
+    }
+  }
+
+  // Streak extras
+  document.getElementById('greetingSub').textContent =
+    daysSince > 0 ? `🔥 已连续坚持 ${daysSince} 天，太棒了！` : '今天开始你的锻造之旅 🔨';
+
+  // Daily quote
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(),0,0).getTime()) / 86400000);
+  const qi = dayOfYear % QUOTES.length;
+  document.getElementById('dailyQuote').textContent = QUOTES[qi].text;
+  document.getElementById('dailyQuoteSource').textContent = QUOTES[qi].source || '—';
+
+  // Check-in chips
+  updateChips();
+
+  // Streak
+  updateStreak();
+}
+
+function updateChips() {
+  const log = getLog();
+  const cs = document.getElementById('chipSleep');
+  const cd = document.getElementById('chipDiet');
+  const ct = document.getElementById('chipTrain');
+  cs.classList.toggle('done', log.sleep >= 6);
+  cd.classList.toggle('done', log.protein >= 80);
+  ct.classList.toggle('done', log.trained);
+  document.getElementById('chipSleepStatus').textContent = log.sleep >= 6 ? `${log.sleep}h ✅` : '未打卡';
+  document.getElementById('chipDietStatus').textContent = log.protein >= 80 ? `${log.protein}g ✅` : '未打卡';
+  document.getElementById('chipTrainStatus').textContent = log.trained ? '已完成 ✅' : '未打卡';
+}
+
+function toggleCheckin(type) {
+  const log = getLog();
+  if (type === 'sleep') {
+    if (log.sleep >= 6) log.sleep = 0;
+    else log.sleep = 7;
+  } else if (type === 'diet') {
+    if (log.protein >= 80) { log.protein = 0; log.calories = 0; }
+    else { log.protein = 80; log.calories = 1800; }
+  } else if (type === 'train') {
+    if (log.trained) log.trained = false;
+    else {
+      log.trained = true;
+      state.totalWorkouts = (state.totalWorkouts || 0) + 1;
+      showCelebration('🎉', '完美打卡！', '你今天完成了训练，又向目标迈进了一步 💪');
+    }
+  }
+  saveState();
+  updateChips();
+  updateStreak();
+  renderHome();
+  if (type === 'train' && log.trained) launchConfetti();
+}
+
+function isTodayTrainingDay() {
+  const day = new Date().getDay(); // 0=Sun, 1=Mon...
+  // Mon/Wed/Fri = training days for 3x/week
+  // Or Tue/Thu/Sat
+  const total = state.sessions.length;
+  // Alternate based on week parity
+  const weekNum = Math.floor(total / 3);
+  const pattern = weekNum % 2 === 0 ? [1,3,5] : [2,4,6]; // Mon/Wed/Fri or Tue/Thu/Sat
+  return pattern.includes(day);
+}
+
+function getTodayWorkoutKey() {
+  const total = state.sessions.length;
+  return total % 2 === 0 ? 'A' : 'B';
+}
+
+// ============================================================
+// WORKOUT
+// ============================================================
+function renderWorkout() {
+  const key = getTodayWorkoutKey();
+  const w = WORKOUTS[key];
+  document.getElementById('workoutTitle').innerHTML = `🏋️ ${w.name}`;
+  document.getElementById('workoutBadge').textContent = w.focus;
+
+  const dayNames = ['日','一','二','三','四','五','六'];
+  const d = new Date();
+  document.getElementById('workoutDateInfo').textContent =
+    `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 星期${dayNames[d.getDay()]}`;
+
+  const container = document.getElementById('exerciseList');
+  container.innerHTML = '';
+
+  const todayKey = today();
+  let hasAnyData = false;
+
+  w.exercises.forEach((ex, ei) => {
+    // Check if we have a session for this exercise today already
+    const existingSession = state.sessions.filter(s => s.date === todayKey);
+    const existingExSession = existingSession.find(es => es.exercises && es.exercises.some(e => e.name === ex.name));
+    const existingSets = existingExSession
+      ? existingExSession.exercises.find(e => e.name === ex.name).sets
+      : [];
+
+    const card = document.createElement('div');
+    card.className = 'exercise-card';
+    card.dataset.exIndex = ei;
+
+    let lastStr = '';
+    // Look up last session with this exercise
+    for (let i = state.sessions.length - 1; i >= 0; i--) {
+      const s = state.sessions[i];
+      if (!s.exercises) continue;
+      const found = s.exercises.find(e => e.name === ex.name);
+      if (found && found.sets && found.sets.length && s.date !== todayKey) {
+        const reps = found.sets.map(st => st.reps).join('-');
+        const wgt = found.sets[0].weight;
+        lastStr = `上次 ${wgt}kg × ${reps}`;
+        break;
+      }
+    }
+
+    card.innerHTML = `
+      <div class="ex-name">${ex.name}</div>
+      <div class="ex-target">目标：${ex.target}</div>
+      ${lastStr ? `<div class="ex-last">📋 ${lastStr}</div>` : ''}
+      <div class="sets-container" id="sets-${ei}"></div>
+      <button class="btn-add-set" onclick="addSet(${ei})">+ 添加一组</button>
+    `;
+
+    container.appendChild(card);
+
+    // Render existing sets or default 3 blanks
+    if (existingSets.length > 0) {
+      existingSets.forEach((set, si) => {
+        addSetRow(ei, set.weight, set.reps, si);
+      });
+      hasAnyData = true;
+    } else {
+      // Default 3 empty sets, pre-fill weight from last session if available
+      const lastW = ex.lastWeight || '';
+      for (let si = 0; si < 3; si++) {
+        addSetRow(ei, lastW, '', si);
+      }
+    }
+  });
+
+  // Check if workout is already completed today
+  const log = getLog();
+  document.getElementById('btnComplete').disabled = log.trained;
+  document.getElementById('btnComplete').textContent = log.trained ? '✅ 今天已完成训练' : '✅ 完成训练！';
+}
+
+function addSet(exIndex) {
+  const setsContainer = document.getElementById(`sets-${exIndex}`);
+  const count = setsContainer.children.length;
+  addSetRow(exIndex, '', '', count);
+}
+
+function addSetRow(exIndex, weight, reps, index) {
+  const container = document.getElementById(`sets-${exIndex}`);
+  if (!container) return;
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.dataset.setIndex = index;
+  row.innerHTML = `
+    <span class="set-label">第${index+1}组</span>
+    <input type="number" class="set-weight" placeholder="kg" value="${weight||''}" step="0.5" min="0" inputmode="decimal">
+    <span class="set-unit">kg ×</span>
+    <input type="number" class="set-reps" placeholder="次数" value="${reps||''}" min="0" inputmode="numeric">
+    <span class="set-unit">次</span>
+    <button class="btn-del" onclick="this.parentElement.remove()">✕</button>
+  `;
+  container.appendChild(row);
+}
+
+function completeWorkout() {
+  const log = getLog();
+  if (log.trained) return;
+
+  const key = getTodayWorkoutKey();
+  const w = WORKOUTS[key];
+  const todayKey = today();
+
+  const exercises = [];
+  let hasPR = false;
+  let prNames = [];
+
+  document.querySelectorAll('.exercise-card').forEach((card) => {
+    const exName = card.querySelector('.ex-name').textContent;
+    const sets = [];
+    card.querySelectorAll('.set-row').forEach(row => {
+      const w = parseFloat(row.querySelector('.set-weight').value);
+      const r = parseInt(row.querySelector('.set-reps').value);
+      if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
+        sets.push({ weight: w, reps: r });
+      }
+    });
+    if (sets.length > 0) {
+      exercises.push({ name: exName, sets });
+      // Check PR
+      if (!state.prs) state.prs = {};
+      const maxW = Math.max(...sets.map(s => s.weight));
+      if (maxW > (state.prs[exName]?.weight || 0)) {
+        state.prs[exName] = { weight: maxW, date: todayKey, reps: Math.max(...sets.map(s => s.reps)) };
+        prNames.push(exName);
+        hasPR = true;
+      }
+      // Also check max reps at same weight
+      // Simple: check if any set has more reps than previous PR
+    }
+  });
+
+  if (exercises.length === 0) return;
+
+  state.sessions.push({ date: todayKey, workout: key, exercises });
+  log.trained = true;
+  log.trainedAt = new Date().toISOString();
+  state.totalWorkouts = (state.totalWorkouts || 0) + 1;
+  saveState();
+
+  // Celebration
+  let title = '🎉 训练完成！';
+  let text = `你完成了 ${exercises.length} 个动作，太棒了！💪`;
+  if (hasPR) {
+    title = '🏆 新的个人纪录！';
+    text = `${prNames.join('、')} 突破了之前的重量！你是个野兽！🔥`;
+  }
+  showCelebration(hasPR ? '🏆' : '🎉', title, text);
+  launchConfetti();
+
+  document.getElementById('btnComplete').disabled = true;
+  document.getElementById('btnComplete').textContent = '✅ 今天已完成训练';
+  renderHome();
+}
+
+// ============================================================
+// DIET
+// ============================================================
+function renderDiet() {
+  const log = getLog();
+  const weight = state.profile.weight || 63;
+  const calGoal = weight * 35;
+  const proteinGoal = Math.round(weight * 1.8);
+
+  document.getElementById('calTarget').textContent = calGoal;
+  document.getElementById('proteinTarget').textContent = proteinGoal;
+
+  const cal = log.calories || 0;
+  const protein = log.protein || 0;
+  const water = log.water || 0;
+
+  document.getElementById('calSlider').value = Math.min(cal, 3500);
+  document.getElementById('calDisplay').textContent = cal;
+  document.getElementById('calFill').style.width = Math.min(100, (cal / calGoal) * 100) + '%';
+
+  document.getElementById('proteinSlider').value = Math.min(protein, 200);
+  document.getElementById('proteinDisplay').textContent = protein + 'g';
+  document.getElementById('proteinFill').style.width = Math.min(100, (protein / proteinGoal) * 100) + '%';
+
+  document.getElementById('waterDisplay').textContent = `${water} / 8 杯`;
+  document.getElementById('waterFill').style.width = Math.min(100, (water / 8) * 100) + '%';
+
+  // Random tip
+  const dayNum = parseInt(today().replace(/-/g, ''));
+  const ti = dayNum % MEAL_TIPS.length;
+  document.getElementById('dietTip').textContent = MEAL_TIPS[ti];
+}
+
+function updateDiet() {
+  const log = getLog();
+  log.calories = parseInt(document.getElementById('calSlider').value) || 0;
+  log.protein = parseInt(document.getElementById('proteinSlider').value) || 0;
+  saveState();
+  renderDiet();
+  updateChips();
+}
+
+function quickAddProtein(g) {
+  const log = getLog();
+  log.protein = (log.protein || 0) + g;
+  log.calories = (log.calories || 0) + g * 4;
+  saveState();
+  renderDiet();
+  updateChips();
+}
+
+function addWater(change = 1) {
+  const log = getLog();
+  log.water = Math.max(0, (log.water || 0) + change);
+  saveState();
+  renderDiet();
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function renderProgress() {
+  document.getElementById('statStreak').textContent = state.streak.current || 0;
+  document.getElementById('statTotal').textContent = state.totalWorkouts || 0;
+  document.getElementById('statWeight').textContent = state.profile.weight || 63;
+  document.getElementById('statBestStreak').textContent = state.streak.longest || 0;
+
+  renderWeightChart();
+  renderStrengthRecords();
+  renderCalendar();
+}
+
+function renderWeightChart() {
+  const canvas = document.getElementById('weightChart');
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 40 || 320;
+  canvas.height = 180;
+
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Gather last 30 days of weight data
+  const data = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const log = state.logs[key];
+    if (log && log.weight > 0) {
+      data.push({ date: key, weight: log.weight });
+    }
+  }
+
+  if (data.length < 2) {
+    ctx.fillStyle = '#a0a0b8';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('记录体重后这里会显示趋势图', w/2, h/2);
+    return;
+  }
+
+  const weights = data.map(d => d.weight);
+  const minW = Math.min(...weights) - 1;
+  const maxW = Math.max(...weights) + 1;
+  const range = maxW - minW || 1;
+
+  const pad = { top: 20, bottom: 20, left: 40, right: 20 };
+  const plotW = w - pad.left - pad.right;
+  const plotH = h - pad.top - pad.bottom;
+
+  // Grid lines
+  ctx.strokeStyle = 'rgba(255,255,255,.06)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (plotH * i / 4);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(w - pad.right, y);
+    ctx.stroke();
+
+    const val = maxW - (range * i / 4);
+    ctx.fillStyle = '#666';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(val.toFixed(1), pad.left - 6, y + 4);
+  }
+
+  // Line
+  const stepX = data.length > 1 ? plotW / (data.length - 1) : 0;
+  ctx.beginPath();
+  ctx.strokeStyle = '#ff6b35';
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+
+  data.forEach((d, i) => {
+    const x = pad.left + i * stepX;
+    const y = pad.top + plotH - ((d.weight - minW) / range) * plotH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Data points
+  data.forEach((d, i) => {
+    const x = pad.left + i * stepX;
+    const y = pad.top + plotH - ((d.weight - minW) / range) * plotH;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff6b35';
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Show latest weight label
+    if (i === data.length - 1) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.weight.toFixed(1) + 'kg', x, y - 10);
+    }
+  });
+}
+
+function renderStrengthRecords() {
+  const container = document.getElementById('strengthList');
+  container.innerHTML = '';
+
+  if (!state.prs || Object.keys(state.prs).length === 0) {
+    document.getElementById('strengthEmpty').style.display = 'block';
+    container.style.display = 'none';
+    return;
+  }
+
+  document.getElementById('strengthEmpty').style.display = 'none';
+  container.style.display = 'block';
+
+  // Sort by most recent PR
+  const entries = Object.entries(state.prs).sort((a, b) => {
+    return (b[1].date || '').localeCompare(a[1].date || '');
+  });
+
+  entries.forEach(([name, pr]) => {
+    const div = document.createElement('div');
+    div.className = 'strength-item';
+    div.innerHTML = `
+      <span class="sname">${name}</span>
+      <span class="spr">🏆 ${pr.weight}kg × ${pr.reps}</span>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  // Day headers
+  ['一','二','三','四','五','六','日'].forEach(d => {
+    const div = document.createElement('div');
+    div.textContent = d;
+    div.style.cssText = 'font-size:11px;color:#666;padding:4px 0;';
+    grid.appendChild(div);
+  });
+
+  // Empty cells for first week
+  // Adjust for Monday start (firstDay 0=Sun becomes 6 in Mon-start)
+  const monStart = firstDay === 0 ? 6 : firstDay - 1;
+  for (let i = 0; i < monStart; i++) {
+    const div = document.createElement('div');
+    grid.appendChild(div);
+  }
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const div = document.createElement('div');
+    div.textContent = day;
+    div.style.cssText = 'padding:6px 0;font-size:13px;border-radius:8px;';
+
+    const log = state.logs[dateStr];
+    if (log && log.trained) {
+      div.style.background = 'var(--accent)';
+      div.style.color = '#fff';
+      div.style.fontWeight = '600';
+    } else {
+      div.style.color = 'var(--text2)';
+    }
+
+    if (dateStr === today()) {
+      div.style.border = '2px solid var(--accent)';
+      div.style.boxSizing = 'border-box';
+    }
+
+    grid.appendChild(div);
+  }
+}
+
+// ============================================================
+// CELEBRATIONS & CONFETTI
+// ============================================================
+function showCelebration(emoji, title, text) {
+  document.getElementById('celebration').querySelector('.emoji-big').textContent = emoji;
+  document.getElementById('celebTitle').textContent = title;
+  document.getElementById('celebText').textContent = text;
+  document.getElementById('celebration').style.display = 'flex';
+  setTimeout(() => { document.getElementById('celebration').style.display = 'none'; }, 4000);
+}
+
+function launchConfetti() {
+  const container = document.getElementById('confetti-container');
+  const colors = ['#ff6b35','#ff8c5a','#4ade80','#60a5fa','#fbbf24','#ec4899','#8b5cf6'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.width = (Math.random() * 8 + 4) + 'px';
+    piece.style.height = (Math.random() * 8 + 4) + 'px';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    piece.style.animationDelay = (Math.random() * 0.5) + 's';
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 3000);
+  }
+}
+
+// ============================================================
+// REFRESH ALL
+// ============================================================
+function refreshAll() {
+  renderHome();
+  renderDiet();
+  renderProgress();
+  // Don't render workout until tab is clicked (already done in switchTab)
+}
+
+// ============================================================
+// HANDLE BODY WEIGHT UPDATE FROM DIET TAB
+// ============================================================
+// We could add a weight input, but for now let's keep it simple.
+// User can update weight in onboarding-like modal or we add a small input.
+
+// ============================================================
+// INIT
+// ============================================================
+(function init() {
+  if (state.firstVisit || !state.profile.name) {
+    document.getElementById('onboarding').style.display = 'flex';
+    document.getElementById('onboarding').classList.remove('hidden');
+    if (state.profile.name) {
+      document.getElementById('onb-name').value = state.profile.name;
+      document.getElementById('onb-weight').value = state.profile.weight || 63;
+      document.getElementById('onb-goal').value = state.profile.goalWeight || 72;
+    }
+  } else {
+    document.getElementById('onboarding').classList.add('hidden');
+    document.getElementById('app').style.display = 'flex';
+    refreshAll();
+  }
+
+  // Detect tab from URL hash
+  const hash = location.hash.slice(1);
+  if (['home','workout','diet','progress'].includes(hash)) {
+    const btn = document.querySelector(`#bottom-nav button[data-tab="${hash}"]`);
+    if (btn) switchTab(hash, btn);
+  }
+})();
+</script>
+</body>
+</html>
